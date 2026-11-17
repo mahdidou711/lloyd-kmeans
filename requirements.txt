@@ -1,0 +1,9 @@
+# Versions of the direct dependencies validated with Python 3.12 (not a transitive lock).
+numpy==2.5.4
+# Tests (independent oracles)
+scipy==1.18.1
+scikit-learn==1.9.1
+pytest==9.1.1
+# Figures, plotting and examples
+matplotlib==3.11.2
+scikit-image==0.26.0

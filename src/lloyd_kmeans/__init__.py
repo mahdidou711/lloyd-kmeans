@@ -1,1 +1,1 @@
-"""NumPy implementation of Lloyd K-means and RGB quantization."""
+"""Lloyd K-means in NumPy: distances, Gaussian sample generation, RGB quantization, plotting."""

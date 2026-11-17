@@ -36,8 +36,8 @@ def reconstruct_image(labels, centers, image_shape):
     Each prototype channel is rounded to nearest with np.rint (half-integers to
     the even integer), then converted to uint8. There is no new assignment after
     this rounding: each pixel keeps its cluster label. At most K colors are
-    present, fewer if groups are empty or rounded colors coincide. Lloyd's
-    inertia is computed using the floating-point centers before rounding.
+    present, fewer if groups are empty or rounded colors coincide. The inertia
+    of kmeans refers to the floating-point centers, not to this whole image.
     """
     if (len(image_shape) != 3 or image_shape[2] != 3
             or any(not isinstance(n, (int, np.integer))

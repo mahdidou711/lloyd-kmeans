@@ -88,7 +88,7 @@ def _assign(X, centers):
 
 
 def kmeans(X, K, *, init=None, rng=None, max_iter=300,
-           stop_criterion="labels", tol=0.0):
+           stop_criterion="center_shift", tol=0.0):
     """Partition X (N, d) into K groups with Lloyd's algorithm.
 
     Parameters
@@ -105,14 +105,15 @@ def kmeans(X, K, *, init=None, rng=None, max_iter=300,
         the prototypes (not necessarily taken from X) and allows comparisons
         with identical initialization.
     rng : None, non-negative integer or numpy.random.Generator, optional
-        Uses a local generator and leaves the global state unchanged.
-        A provided Generator advances only when init is None. A seed alone
-        reproduces results only with fixed data and environment.
+        Same convention as generate_gaussian_clouds: local generator, global
+        state unchanged. A provided Generator advances only if init is None. A
+        seed alone reproduces results only for fixed data and environment.
     max_iter : strictly positive integer, optional
         Maximum number of recenterings, whichever criterion is chosen.
-    stop_criterion : {"labels", "center_shift"}, optional
-        "labels" (default) stops when the labels are unchanged after reassignment.
-        "center_shift" requires max_k ||Pm[k] - Pc[k]||_2 <= tol.
+    stop_criterion : {"center_shift", "labels"}, optional
+        "center_shift" (default) requires max_k ||Pm[k] - Pc[k]||_2 <= tol:
+        every prototype moves by at most tol between two recenterings.
+        "labels" stops as soon as the labels are unchanged after reassignment.
     tol : finite non-negative real, optional
         Absolute threshold in the units of X, used only in center_shift mode.
         Zero (default) requires prototypes unchanged in float64. Booleans are
@@ -131,12 +132,10 @@ def kmeans(X, K, *, init=None, rng=None, max_iter=300,
     means. An empty class keeps Pc[k]: for a fixed partition the criterion does
     not depend on its prototype. K non-empty classes are not forced.
 
-    The default criterion requires exact label stability, a Lloyd fixed point
-    in machine arithmetic. In center_shift mode every center moves by at most
-    tol. The maximum Euclidean displacement is computed with hypot without
-    squaring intermediate values. The algorithm always reassigns points to the
-    returned centers, so labels, clusters and inertia match those centers.
-    It performs no extra recentering. A small
+    In center_shift mode the largest displacement is the maximum of the Euclidean
+    norms, computed with hypot and without an intermediate square. The
+    reassignment is always performed, with no silent extra recentering: labels,
+    clusters and inertia correspond to the returned centers. A small
     displacement does not prove that the labels are stationary. No global
     optimality, nor strict local optimality in the presence of ties or empty
     classes, is guaranteed. A single initialization is run.

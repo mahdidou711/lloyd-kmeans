@@ -52,8 +52,11 @@ def test_manual_solution_and_initial_objective():
     assert_partition(X, result, 2)
     assert_array_equal(result.centers, [[1], [11]])
     assert_array_equal(result.labels, [0, 0, 1, 1])
-    assert_allclose(result.inertia_history, [8, 4], rtol=1e-14)
-    assert result.n_iter == 1
+    # The default criterion measures the center displacement: one more recentering
+    # observes that the centers no longer move (zero displacement).
+    assert_allclose(result.inertia_history, [8, 4, 4], rtol=1e-14)
+    assert result.n_iter == 2
+    assert_array_equal(result.center_shift_history, [1, 0])
 
 
 def test_multiple_iterations_and_limit_semantics():
@@ -68,11 +71,11 @@ def test_multiple_iterations_and_limit_semantics():
     assert not np.allclose(first.centers[0], first.clusters[0].mean(axis=0))
     result = kmeans(X, 2, init=init)
     assert_partition(X, result, 2)
-    assert result.n_iter == 3
+    assert result.n_iter == 4
     assert_allclose(result.centers, [[5 / 3], [10]])
     assert_array_equal(result.labels, [0, 0, 0, 1])
     # Convergence reached at the last iteration is still reported as True.
-    at_limit = kmeans(X, 2, init=init, max_iter=3)
+    at_limit = kmeans(X, 2, init=init, max_iter=4)
     assert at_limit.converged
     assert_array_equal(at_limit.centers, result.centers)
 
@@ -96,7 +99,7 @@ def test_one_cluster_is_global_mean(dimension):
     result = kmeans(X, 1, rng=0)
     assert_partition(X, result, 1)
     assert_allclose(result.centers, X.mean(axis=0, keepdims=True), atol=1e-15)
-    assert result.n_iter == 1
+    assert result.n_iter == 2
 
 
 def test_single_observation():

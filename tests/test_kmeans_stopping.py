@@ -1,4 +1,4 @@
-"""Stopping criteria, independent measurements and consistency of early outputs."""
+"""Stopping criteria: independent measurement and consistency of early outputs."""
 from copy import deepcopy
 from math import dist
 
@@ -21,24 +21,39 @@ def check_outputs(X, result):
 
 
 @pytest.mark.parametrize('seed', range(8))
-def test_default_equals_explicit_historical_criterion(seed):
+def test_default_equals_explicit_center_shift_criterion(seed):
     X = np.random.default_rng(seed).normal(size=(51, 4))
     implicit = kmeans(X, 4, rng=seed)
-    explicit = kmeans(X, 4, rng=seed, stop_criterion='labels', tol=1e200)
-    for name in ('centers', 'labels', 'inertia_history', 'inertia', 'n_iter', 'converged'):
+    explicit = kmeans(X, 4, rng=seed, stop_criterion='center_shift', tol=0.0)
+    for name in ('centers', 'labels', 'inertia_history', 'inertia', 'n_iter', 'converged',
+                 'center_shift_history'):
         assert_array_equal(getattr(implicit, name), getattr(explicit, name))
     for a, b in zip(implicit.clusters, explicit.clusters):
         assert_array_equal(a, b)
-    assert implicit.labels_stable and implicit.stop_reason == 'labels'
-    assert implicit.center_shift_history is None
+    assert implicit.stop_reason == 'center_shift'
+    assert implicit.center_shift_history is not None
 
 
-def test_reviewer_counterexample_distinguishes_stability_and_movement():
+@pytest.mark.parametrize('seed', range(8))
+def test_labels_mode_reaches_same_partition_one_recentering_earlier(seed):
+    # Both criteria end with the same labels and prototypes; the zero displacement
+    # is only observed at the recentering that follows label stability.
+    X = np.random.default_rng(seed).normal(size=(51, 4))
+    shift = kmeans(X, 4, rng=seed)
+    labels = kmeans(X, 4, rng=seed, stop_criterion='labels')
+    assert labels.labels_stable and labels.stop_reason == 'labels'
+    assert labels.center_shift_history is None
+    assert_array_equal(shift.labels, labels.labels)
+    assert_array_equal(shift.centers, labels.centers)
+    assert shift.n_iter - labels.n_iter in (0, 1)
+
+
+def test_counterexample_distinguishes_label_stability_and_center_movement():
     X, init = [[0], [2]], [[100]]
-    historical = kmeans(X, 1, init=init)
+    by_labels = kmeans(X, 1, init=init, stop_criterion='labels')
     first = kmeans(X, 1, init=init, stop_criterion='center_shift', tol=0, max_iter=1)
     complete = kmeans(X, 1, init=init, stop_criterion='center_shift', tol=0)
-    assert historical.n_iter == 1 and historical.converged
+    assert by_labels.n_iter == 1 and by_labels.converged
     assert first.labels_stable and not first.converged
     assert first.stop_reason == 'max_iter'
     assert_array_equal(first.center_shift_history, [99])
@@ -88,7 +103,7 @@ def test_measured_successive_shifts_against_independent_prefixes(dimension, K):
 
 
 def test_maximum_of_euclidean_norms_not_coordinate_max_or_frobenius():
-    # Both centers move by 5, distinct from the largest coordinate change (4) and sqrt(50).
+    # Both centers move by 5: neither 4 (largest coordinate) nor sqrt(50).
     X = [[3, 4], [3, 4], [103, 104], [103, 104]]
     init = [[0, 0], [100, 100]]
     result = kmeans(X, 2, init=init, stop_criterion='center_shift', tol=5)
@@ -150,7 +165,7 @@ def test_huge_common_offset_and_tiny_shift_without_square_underflow():
     constant = kmeans(X, 1, init=X[:1], stop_criterion='center_shift', tol=0)
     assert_array_equal(constant.center_shift_history, [0])
     assert constant.converged
-    # The initial inertia is subnormal and representable. The displacement uses no squaring.
+    # Subnormal but representable initial inertia, displacement without a square.
     tiny = kmeans([[1e-161], [1e-161]], 1, init=[[0]],
                   stop_criterion='center_shift', tol=0, max_iter=1)
     assert_array_equal(tiny.center_shift_history, [1e-161])
