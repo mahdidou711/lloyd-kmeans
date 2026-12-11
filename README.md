@@ -66,7 +66,8 @@ unchanged. See the [algorithm contract](docs/algorithm.md).
 
 The interpreter can be chosen with `make PYTHON=.venv/bin/python test`. The showcase figures
 are generated from fixed seeds by `scripts/make_figures.py`, using Gaussian clouds produced by
-the library and a sample photograph shipped with scikit-image.
+the library and the `coffee` photograph shipped with scikit-image. The classroom
+six-group CSV and segmentation image are excluded from this repository.
 
 ## Results
 
